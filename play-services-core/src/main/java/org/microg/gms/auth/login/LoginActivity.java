@@ -56,6 +56,7 @@ import org.microg.gms.auth.AuthManager;
 import org.microg.gms.auth.AuthRequest;
 import org.microg.gms.auth.AuthResponse;
 import org.microg.gms.checkin.CheckinManager;
+import org.microg.gms.cryptauth.EnrollmentAccountReceiver;
 import org.microg.gms.checkin.LastCheckinInfo;
 import org.microg.gms.common.Constants;
 import org.microg.gms.common.HttpFormClient;
@@ -189,7 +190,9 @@ public class LoginActivity extends AssistantActivity {
             if (getIntent().hasExtra(EXTRA_EMAIL)) {
                 AccountManager accountManager = AccountManager.get(this);
                 Account account = new Account(getIntent().getStringExtra(EXTRA_EMAIL), accountType);
-                accountManager.addAccountExplicitly(account, getIntent().getStringExtra(EXTRA_TOKEN), null);
+                if (accountManager.addAccountExplicitly(account, getIntent().getStringExtra(EXTRA_TOKEN), null)) {
+                    accountManager.setUserData(account, org.microg.gms.cryptauth.EnrollmentAccountReceiver.GENERATION_USERDATA, org.microg.gms.cryptauth.EnrollmentAccountReceiver.newGeneration());
+                }
                 if (isAuthVisible(this) && SDK_INT >= 26) {
                     accountManager.setAccountVisibility(account, PACKAGE_NAME_KEY_LEGACY_NOT_VISIBLE, VISIBILITY_USER_MANAGED_VISIBLE);
                 }
@@ -386,6 +389,7 @@ public class LoginActivity extends AssistantActivity {
 
     private void saveAccount(Account account, AuthResponse response) {
         if (accountManager.addAccountExplicitly(account, response.token, null)) {
+            accountManager.setUserData(account, EnrollmentAccountReceiver.GENERATION_USERDATA, EnrollmentAccountReceiver.newGeneration());
             accountManager.setAuthToken(account, "SID", response.Sid);
             accountManager.setAuthToken(account, "LSID", response.LSid);
             accountManager.setUserData(account, "flags", "1");
